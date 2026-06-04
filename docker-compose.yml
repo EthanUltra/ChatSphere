@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: chatsphere
+      POSTGRES_PASSWORD: chatsphere
+      POSTGRES_DB: chatsphere
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chatsphere']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    container_name: chatsphere_api
+    ports:
+      - '4000:4000'
+    environment:
+      DATABASE_URL: postgresql://chatsphere:chatsphere@postgres:5432/chatsphere
+      JWT_SECRET: chatsphere-dev-secret-change-in-production
+      PORT: 4000
+      FRONTEND_URL: http://localhost:5173
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./frontend
+    container_name: chatsphere_frontend
+    ports:
+      - '5173:5173'
+    environment:
+      VITE_WS_URL: ws://localhost:4000
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

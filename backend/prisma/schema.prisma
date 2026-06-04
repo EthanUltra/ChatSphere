@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  avatar    String?
+  createdAt DateTime @default(now())
+
+  messages        Message[]
+  memberships     ChannelMember[]
+  sentDMs         DirectMessage[] @relation("Sender")
+  receivedDMs     DirectMessage[] @relation("Receiver")
+}
+
+model Channel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  messages Message[]
+  members  ChannelMember[]
+}
+
+model ChannelMember {
+  userId    String
+  channelId String
+  joinedAt  DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@id([userId, channelId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  channelId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+}
+
+model DirectMessage {
+  id         String   @id @default(uuid())
+  content    String
+  fromUserId String
+  toUserId   String
+  createdAt  DateTime @default(now())
+
+  from User @relation("Sender",   fields: [fromUserId], references: [id], onDelete: Cascade)
+  to   User @relation("Receiver", fields: [toUserId],   references: [id], onDelete: Cascade)
+}
